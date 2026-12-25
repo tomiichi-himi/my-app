@@ -61,7 +61,6 @@
 <body>
 <canvas id="confetti"></canvas>
 <div class="box" id="app">
-  <!-- トップ画面 -->
   <div id="sc-home" class="screen active">
     <h1>🧬 生物基礎・生物 英単語マスター</h1>
     <p class="subtitle">共通テスト対策 重要英単語クイズ（発音記号・カタカナ・音声付き）</p>
@@ -76,7 +75,6 @@
     </div>
   </div>
 
-  <!-- クイズ画面 -->
   <div id="sc-quiz" class="screen">
     <div class="q-head">
       <span class="tag" id="q-tag"></span>
@@ -100,7 +98,6 @@
     <p style="text-align:center;font-size:0.8rem;color:var(--muted);">[1]〜[4]で選択 ／ [R]で音声 ／ [Enter]で次へ</p>
   </div>
 
-  <!-- 結果画面 -->
   <div id="sc-res" class="screen">
     <div style="text-align:center;">
       <h2>🎉 セット終了！</h2>
@@ -138,6 +135,7 @@ let idx = 0, score = 0, answered = false, curSub = "ALL", curCat = "ALL";
 async function init() {
   const st = document.getElementById("db-status");
   try {
+    if (!window.supabase) throw new Error("Supabaseライブラリが読み込めませんでした");
     const { data, error } = await sb.from("biology_words").select("*").order("id", { ascending: true });
     if (error) throw error;
     if (!data || !data.length) {
@@ -147,7 +145,7 @@ async function init() {
     }
     DB = data;
     st.className = "status ok";
-    st.textContent = `✅ Supabase接続完了（収録単語：全${DB.length}問）`;
+    st.textContent = "✅ Supabase接続完了（収録単語：全" + DB.length + "問）";
     buildMenu();
     document.getElementById("menu-area").style.display = "block";
   } catch (e) {
@@ -161,12 +159,10 @@ function buildMenu() {
     if (!count) return;
     const b = document.createElement("button");
     b.className = cls;
-    b.innerHTML = `${label} <span class="badge">${count}問</span>`;
+    b.innerHTML = label + ' <span class="badge">' + count + '問</span>';
     b.onclick = () => launch(sub, cat);
     el.appendChild(b);
   };
   const mAll = document.getElementById("m-all");
   addBtn(mAll, "全問ランダム", "ALL", "ALL", DB.length, "btn");
   addBtn(mAll, "生物基礎 すべて", "生物基礎", "ALL", DB.filter(w => w.subject === "生物基礎").length, "btn btn-sub");
-  addBtn(mAll, "生物 すべて", "生物", "ALL", DB.filter(w => w.subject === "生物").length, "btn btn-sub");
-
