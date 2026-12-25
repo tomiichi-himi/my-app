@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>共通テスト対策：生物基礎・生物 英単語マスター</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --secondary: #0d9488;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --correct: #16a34a;
+    --correct-bg: #dcfce7;
+    --wrong: #dc2626;
+    --wrong-bg: #fee2e2;
+    --border: #cbd5e1;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+
+  #confetti-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .container {
+    background: var(--card);
+    width: 100%;
+    max-width: 820px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    padding: 36px 40px;
+    position: relative;
+    transition: box-shadow 0.3s ease;
+  }
+
+  .container.flash-correct {
+    animation: pulse-green 0.6s ease;
+  }
+
+  @keyframes pulse-green {
+    0% { box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.7); }
+    50% { box-shadow: 0 0 0 25px rgba(22, 163, 74, 0); }
+    100% { box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08); }
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    color: var(--primary);
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    margin-bottom: 28px;
+  }
+
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* トップ画面 */
+  .section-title {
+    font-size: 1.05rem;
+    font-weight: bold;
+    margin: 22px 0 10px;
+    padding-left: 10px;
+    border-left: 4px solid var(--primary);
+  }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+
+  .btn {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn:hover { background: var(--primary-hover); transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+
+  .btn-outline {
+    background: #fff;
+    color: var(--text);
+    border: 2px solid var(--border);
+  }
+  .btn-outline:hover {
+    border-color: var(--primary);
+    background: #eff6ff;
+    color: var(--primary);
+  }
+
+  .btn-sub {
+    background: var(--secondary);
+  }
+  .btn-sub:hover { background: #0f766e; }
+
+  .badge-count {
+    font-size: 0.8rem;
+    background: rgba(0, 0, 0, 0.1);
+    padding: 2px 8px;
+    border-radius: 12px;
+  }
+
+  /* クイズ画面 */
+  .quiz-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tag {
+    display: inline-block;
+    background: #e0e7ff;
+    color: var(--primary);
+    font-weight: bold;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+  }
+
+  .progress-bar-bg {
+    width: 100%;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 4px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--primary);
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  .question-box {
+    text-align: center;
+    margin: 24px 0 32px;
+  }
+
+  .question-label {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .question-word {
+    font-size: 2.3rem;
+    font-weight: bold;
+    letter-spacing: 0.03em;
+  }
+
+  .choices-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .choice-btn {
+    background: #fff;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.15s ease;
+  }
+
+  .choice-btn:hover:not(:disabled) {
+    border-color: var(--primary);
+    background: #f8fafc;
+  }
+
+  .choice-btn:disabled { cursor: default; }
+
+  .key-hint {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: #e2e8f0;
+    color: #475569;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
+
+  .choice-btn.correct {
+    background: var(--correct-bg);
+    border-color: var(--correct);
+    color: var(--correct);
+    transform: scale(1.02);
+  }
+  .choice-btn.correct .key-hint { background: var(--correct); color: #fff; }
+
+  .choice-btn.wrong {
+    background: var(--wrong-bg);
+    border-color: var(--wrong);
+    color: var(--wrong);
+  }
+  .choice-btn.wrong .key-hint { background: var(--wrong); color: #fff; }
+
+  /* フィードバック・解説エリア */
+  .feedback-area {
+    display: none;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .feedback-area.show { display: block; animation: fadeIn 0.25s ease; }
+
+  .feedback-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .result-badge {
+    font-size: 1.3rem;
+    font-weight: bold;
+  }
+  .result-badge.ok { color: var(--correct); }
+  .result-badge.ng { color: var(--wrong); }
+
+  .audio-btn {
+    background: #eff6ff;
+    color: var(--primary);
+    border: 1px solid #bfdbfe;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .audio-btn:hover { background: #dbeafe; }
+
+  .explanation-text {
+    font-size: 0.98rem;
+    line-height: 1.6;
+    color: #334155;
+  }
+
+  .next-btn-wrap {
+    text-align: right;
+    margin-top: 14px;
+  }
+
+  .keyboard-guide {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 12px;
+  }
+
+  /* 結果画面 */
+  .result-summary {
+    text-align: center;
+    padding: 16px 0;
+  }
+
+  .score-big {
+    font-size: 3rem;
+    font-weight: bold;
+    color: var(--primary);
+    margin: 10px 0;
+  }
+
+  .wrong-section-title {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: var(--text);
+    text-align: left;
+    margin-top: 20px;
+    margin-bottom: 8px;
+  }
+
+  .wrong-list {
+    text-align: left;
+    max-height: 260px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 16px;
+    background: #f8fafc;
+  }
+
+  .wrong-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #e2e8f0;
+    gap: 10px;
+  }
+  .wrong-item:last-child { border-bottom: none; }
+
+  .result-actions {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+  }
+
+  @media (max-width: 600px) {
+    .choices-grid { grid-template-columns: 1fr; }
+    .container { padding: 24px 20px; }
+    .question-word { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div class="container" id="app-container">
+  <!-- 1. トップ画面（科目・分野選択） -->
+  <div id="screen-home" class="screen active">
+    <h1>🧬 生物基礎・生物 英単語マスター</h1>
+    <p class="subtitle">共通テストの英語長文・理系英語に出てくる重要用語100選</p>
+
+    <div class="section-title">総合コース</div>
+    <div class="menu-grid">
+      <button class="btn" onclick="startQuiz('ALL', 'ALL')">
+        全100問 ランダム出題 <span class="badge-count">100問</span>
+      </button>
+      <button class="btn btn-sub" onclick="startQuiz('生物基礎', 'ALL')">
+        「生物基礎」すべて <span class="badge-count">50問</span>
+      </button>
+      <button class="btn btn-sub" onclick="startQuiz('生物', 'ALL')">
+        「生物」すべて <span class="badge-count">50問</span>
+      </button>
+    </div>
+
+    <div class="section-title">「生物基礎」分野別（各10問）</div>
+    <div class="menu-grid" id="menu-basic"></div>
+
+    <div class="section-title">「生物」分野別（各10問）</div>
+    <div class="menu-grid" id="menu-advanced"></div>
+  </div>
+
+  <!-- 2. クイズ画面 -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-header">
+      <div>
+        <span class="tag" id="quiz-tag">生物基礎 / 細胞</span>
+      </div>
+      <div>
+        問題 <strong id="q-current">1</strong> / <span id="q-total">10</span>
+        （正解数: <strong id="q-score">0</strong>）
+      </div>
+      <button class="btn btn-outline" style="padding: 6px 12px; font-size: 0.85rem;" onclick="goHome()">中断して戻る</button>
+    </div>
+
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progress-fill"></div>
+    </div>
+
+    <div class="question-box">
+      <div class="question-label">次の日本語に対応する英単語を選んでください</div>
+      <div class="question-word" id="question-jp">ミトコンドリア</div>
+    </div>
+
+    <!-- 将来ここに「スペル入力モード用のinputエリア」を追加できる設計 -->
+    <div id="mode-choice-area" class="choices-grid"></div>
+
+    <div id="feedback-area" class="feedback-area">
+      <div class="feedback-header">
+        <div class="result-badge" id="result-badge">⭕ 正解！</div>
+        <button class="audio-btn" onclick="speakCurrentWord()">
+          🔊 発音を聞く (Rキー)
+        </button>
+      </div>
+      <div class="explanation-text" id="explanation-text"></div>
+      <div class="next-btn-wrap">
+        <button class="btn" id="next-btn" onclick="nextQuestion()">次の問題へ (Enter / Space) ➡</button>
+      </div>
+    </div>
+
+    <div class="keyboard-guide">
+      💡 キーボード操作：<strong>[1]〜[4]</strong> で回答 ／ <strong>[R]</strong> で音声再生 ／ <strong>[Enter]</strong> で次へ
+    </div>
+  </div>
+
+  <!-- 3. 結果・復習画面 -->
+  <div id="screen-result" class="screen">
+    <div class="result-summary">
+      <h2>🎉 セット終了！</h2>
+      <div class="score-big" id="final-score">8 / 10</div>
+      <p id="result-message" style="color: var(--text-muted); margin-bottom: 16px;"></p>
+    </div>
+
+    <div id="wrong-section" style="display: none;">
+      <div class="wrong-section-title">今回間違えた単語リスト（発音を確認しよう）</div>
+      <div class="wrong-list" id="wrong-list"></div>
+    </div>
+
+    <div class="result-actions">
+      <button class="btn" id="retry-wrong-btn" style="background: var(--wrong); display: none;" onclick="retryWrongQuestions()">
+        🔥 間違えた単語だけ再挑戦する
+      </button>
+      <button class="btn btn-sub" onclick="retrySameSet()">
+        🔄 同じセットをもう一度解く
+      </button>
+      <button class="btn btn-outline" onclick="goHome()">
+        🏠 トップ画面へ戻る
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. 問題データベース（全100問：生物基礎50問 ＋ 生物50問）
+ * ※ 後から単語を追加・修正したい場合はこの配列を編集してください。
+ * ※ 将来の「スペル入力モード」でもそのまま使えるデータ構造になっています。
+ * ============================================================================
+ */
+const WORD_DATABASE = [
+  // --- 【生物基礎】1. 生物の特徴と細胞 (10問) ---
+  { id: 1, subject: "生物基礎", category: "生物の特徴と細胞", jp: "細胞", en: "cell", hint: "生物の基本単位。cell phone（携帯電話）のcellと同じ語源（小部屋）。" },
+  { id: 2, subject: "生物基礎", category: "生物の特徴と細胞", jp: "真核生物", en: "eukaryote", hint: "eu-（真の）＋ karyon（核）から成る語。" },
+  { id: 3, subject: "生物基礎", category: "生物の特徴と細胞", jp: "原核生物", en: "prokaryote", hint: "pro-（前の・原始の）＋ karyon（核）。核膜をもたない。" },
+  { id: 4, subject: "生物基礎", category: "生物の特徴と細胞", jp: "ミトコンドリア", en: "mitochondrion", hint: "複数形は mitochondria。呼吸の場となる細胞小器官。" },
+  { id: 5, subject: "生物基礎", category: "生物の特徴と細胞", jp: "葉緑体", en: "chloroplast", hint: "chloro-（緑の）＋ plast（形成体）。光合成の場。" },
+  { id: 6, subject: "生物基礎", category: "生物の特徴と細胞", jp: "細胞膜", en: "cell membrane", hint: "membrane は「薄い膜」という意味。" },
+  { id: 7, subject: "生物基礎", category: "生物の特徴と細胞", jp: "細胞壁", en: "cell wall", hint: "植物細胞や菌類・細菌にみられる丈夫な壁。" },
+  { id: 8, subject: "生物基礎", category: "生物の特徴と細胞", jp: "光合成", en: "photosynthesis", hint: "photo（光）＋ synthesis（合成）。" },
+  { id: 9, subject: "生物基礎", category: "生物の特徴と細胞", jp: "細胞呼吸", en: "cellular respiration", hint: "respiration は「呼吸」。" },
+  { id: 10, subject: "生物基礎", category: "生物の特徴と細胞", jp: "代謝", en: "metabolism", hint: "生体内の化学反応全体（同化と異化）。" },
+
+  // --- 【生物基礎】2. 遺伝子とその働き (10問) ---
+  { id: 11, subject: "生物基礎", category: "遺伝子とその働き", jp: "染色体", en: "chromosome", hint: "chromo-（色）＋ some（体）。染色液によく染まる構造体。" },
+  { id: 12, subject: "生物基礎", category: "遺伝子とその働き", jp: "二重らせん", en: "double helix", hint: "helix は「らせん構造」。DNAの基本構造。" },
+  { id: 13, subject: "生物基礎", category: "遺伝子とその働き", jp: "ヌクレオチド", en: "nucleotide", hint: "リン酸・糖・塩基からなる核酸の基本単位。" },
+  { id: 14, subject: "生物基礎", category: "遺伝子とその働き", jp: "塩基対", en: "base pair", hint: "AとT、GとCの相補的な結合ペア。" },
+  { id: 15, subject: "生物基礎", category: "遺伝子とその働き", jp: "複製", en: "replication", hint: "DNAが自分と同じコピーをつくること。" },
+  { id: 16, subject: "生物基礎", category: "遺伝子とその働き", jp: "転写", en: "transcription", hint: "DNAの塩基配列をmRNAに写しとること。" },
+  { id: 17, subject: "生物基礎", category: "遺伝子とその働き", jp: "翻訳", en: "translation", hint: "mRNAの暗号をもとにアミノ酸をつなげてタンパク質をつくること。" },
+  { id: 18, subject: "生物基礎", category: "遺伝子とその働き", jp: "ゲノム", en: "genome", hint: "gene（遺伝子）＋ chromosome（染色体）を組み合わせた言葉。" },
+  { id: 19, subject: "生物基礎", category: "遺伝子とその働き", jp: "体細胞分裂", en: "mitosis", hint: "体細胞が増えるときの核分裂のしくみ。" },
+  { id: 20, subject: "生物基礎", category: "遺伝子とその働き", jp: "タンパク質", en: "protein", hint: "アミノ酸が多数ペプチド結合した生体高分子。" },
+
+  // --- 【生物基礎】3. 体内環境の維持 (10問) ---
+  { id: 21, subject: "生物基礎", category: "体内環境の維持", jp: "恒常性（ホメオスタシス）", en: "homeostasis", hint: "homeo-（同じ）＋ stasis（状態）。体内環境を一定に保つ性質。" },
+  { id: 22, subject: "生物基礎", category: "体内環境の維持", jp: "自律神経系", en: "autonomic nervous system", hint: "交感神経と副交感神経からなる神経系。" },
+  { id: 23, subject: "生物基礎", category: "体内環境の維持", jp: "ホルモン", en: "hormone", hint: "内分泌腺から血液中に分泌される情報伝達物質。" },
+  { id: 24, subject: "生物基礎", category: "体内環境の維持", jp: "インスリン", en: "insulin", hint: "すい臓のランゲルハンス島B細胞から分泌され、血糖値を下げる。" },
+  { id: 25, subject: "生物基礎", category: "体内環境の維持", jp: "赤血球", en: "red blood cell", hint: "ヘモグロビンを含み、酸素を運搬する血球（erythrocyteともいう）。" },
+  { id: 26, subject: "生物基礎", category: "体内環境の維持", jp: "血小板", en: "platelet", hint: "血液凝固に関与する細胞片。" },
+  { id: 27, subject: "生物基礎", category: "体内環境の維持", jp: "血液凝固", en: "blood coagulation", hint: "傷口でフィブリンが血球をからめとって血を止める反応。" },
+  { id: 28, subject: "生物基礎", category: "体内環境の維持", jp: "ネフロン（腎単位）", en: "nephron", hint: "腎小体（糸球体＋ボーマンのう）と細尿管からなる構造単位。" },
+  { id: 29, subject: "生物基礎", category: "体内環境の維持", jp: "再吸収", en: "reabsorption", hint: "原尿中のグルコースや必要な水分などを血液中に戻す働き。" },
+  { id: 30, subject: "生物基礎", category: "体内環境の維持", jp: "視床下部", en: "hypothalamus", hint: "間脳にあり、自律神経やホルモン分泌の中枢として働く。" },
+
+  // --- 【生物基礎】4. 免疫 (10問) ---
+  { id: 31, subject: "生物基礎", category: "免疫", jp: "免疫", en: "immunity", hint: "病原体などの異物から体を守るしくみ。" },
+  { id: 32, subject: "生物基礎", category: "免疫", jp: "抗原", en: "antigen", hint: "antibody generator（抗体を生み出すもの）が語源。" },
+  { id: 33, subject: "生物基礎", category: "免疫", jp: "抗体", en: "antibody", hint: "特定の抗原に特異的に結合するタンパク質（免疫グロブリン）。" },
+  { id: 34, subject: "生物基礎", category: "免疫", jp: "食作用", en: "phagocytosis", hint: "マクロファージや好中球が異物を取り込んで分解する働き。" },
+  { id: 35, subject: "生物基礎", category: "免疫", jp: "マクロファージ", en: "macrophage", hint: "macro-（大きい）＋ phage（食べるもの）。抗原提示も行う。" },
+  { id: 36, subject: "生物基礎", category: "免疫", jp: "リンパ球", en: "lymphocyte", hint: "T細胞やB細胞などの白血球の仲間。" },
+  { id: 37, subject: "生物基礎", category: "免疫", jp: "ワクチン", en: "vaccine", hint: "弱毒化・無毒化した病原体などを接種して免疫記憶をつくる。" },
+  { id: 38, subject: "生物基礎", category: "免疫", jp: "アレルギー", en: "allergy", hint: "特定の抗原に対して免疫が過剰に反応してしまう現象。" },
+  { id: 39, subject: "生物基礎", category: "免疫", jp: "自然免疫", en: "innate immunity", hint: "生まれつき備わっている、異物を非特異的に排除するしくみ。" },
+  { id: 40, subject: "生物基礎", category: "免疫", jp: "適応免疫（獲得免疫）", en: "adaptive immunity", hint: "抗原の情報を記憶し、特異的に攻撃するしくみ。" },
+
+  // --- 【生物基礎】5. 植生と生態系 (10問) ---
+  { id: 41, subject: "生物基礎", category: "植生と生態系", jp: "生態系", en: "ecosystem", hint: "生物群集とそれをとりまく非生物的環境をまとめたシステム。" },
+  { id: 42, subject: "生物基礎", category: "植生と生態系", jp: "生産者", en: "producer", hint: "光合成などにより無機物から有機物をつくり出す生物。" },
+  { id: 43, subject: "生物基礎", category: "植生と生態系", jp: "消費者", en: "consumer", hint: "他の生物を食べて有機物を取り入れる動物などの生物。" },
+  { id: 44, subject: "生物基礎", category: "植生と生態系", jp: "分解者", en: "decomposer", hint: "死がいや排出物を無機物に分解する菌類・細菌類など。" },
+  { id: 45, subject: "生物基礎", category: "植生と生態系", jp: "食物連鎖", en: "food chain", hint: "「食べる・食べられる」というつながり。" },
+  { id: 46, subject: "生物基礎", category: "植生と生態系", jp: "遷移", en: "succession", hint: "時間の経過とともに植生が移り変わっていく現象。" },
+  { id: 47, subject: "生物基礎", category: "植生と生態系", jp: "極相（クライマックス）", en: "climax", hint: "遷移が進行して安定した状態に達した森林などの植生。" },
+  { id: 48, subject: "生物基礎", category: "植生と生態系", jp: "バイオーム（生物群系）", en: "biome", hint: "気温と降水量によって決まる、地球上の大きな生物群集のまとまり。" },
+  { id: 49, subject: "生物基礎", category: "植生と生態系", jp: "生物多様性", en: "biodiversity", hint: "bio（生物）＋ diversity（多様性）。共通テスト英語の頻出テーマ。" },
+  { id: 50, subject: "生物基礎", category: "植生と生態系", jp: "外来種", en: "alien species", hint: "本来の生息地から人間の活動によって持ち込まれた生物種（invasive speciesとも）。" },
+
+  // --- 【生物】6. 生命現象と物質（酵素・代謝） (10問) ---
+  { id: 51, subject: "生物", category: "生命現象と物質", jp: "酵素", en: "enzyme", hint: "生体内の化学反応を進める触媒タンパク質。" },
+  { id: 52, subject: "生物", category: "生命現象と物質", jp: "基質", en: "substrate", hint: "酵素が働きかける相手の物質。" },
+  { id: 53, subject: "生物", category: "生命現象と物質", jp: "活性部位", en: "active site", hint: "酵素の立体構造の中で、基質と結合する特定のくぼみ。" },
+  { id: 54, subject: "生物", category: "生命現象と物質", jp: "変性", en: "denaturation", hint: "熱や極端なpHによってタンパク質の立体構造が壊れること。" },
+  { id: 55, subject: "生物", category: "生命現象と物質", jp: "解糖系", en: "glycolysis", hint: "細胞質基質でグルコースをピルビン酸に分解する過程。" },
+  { id: 56, subject: "生物", category: "生命現象と物質", jp: "クエン酸回路", en: "citric acid cycle", hint: "ミトコンドリアのマトリックスで行われる代謝経路。" },
+  { id: 57, subject: "生物", category: "生命現象と物質", jp: "電子伝達系", en: "electron transport chain", hint: "ミトコンドリア内膜で大量のATPを合成するしくみ。" },
+  { id: 58, subject: "生物", category: "生命現象と物質", jp: "発酵", en: "fermentation", hint: "酸素を使わずに有機物を分解してATPを得る反応（アルコール発酵など）。" },
+  { id: 59, subject: "生物", category: "生命現象と物質", jp: "カルビン・ベンソン回路", en: "Calvin cycle", hint: "葉緑体のストロマで二酸化炭素から有機物を合成する回路。" },
+  { id: 60, subject: "生物", category: "生命現象と物質", jp: "窒素固定", en: "nitrogen fixation", hint: "根粒菌などが空気中の窒素分子をアンモニウムイオンに変える働き。" },
+
+  // --- 【生物】7. 遺伝情報の発現とバイオテクノロジー (10問) ---
+  { id: 61, subject: "生物", category: "遺伝情報とバイオ技術", jp: "コドン", en: "codon", hint: "mRNA上の3つの塩基配列（遺伝暗号）の単位。" },
+  { id: 62, subject: "生物", category: "遺伝情報とバイオ技術", jp: "突然変異", en: "mutation", hint: "DNAの塩基配列や染色体に変化が生じること。" },
+  { id: 63, subject: "生物", category: "遺伝情報とバイオ技術", jp: "オペロン", en: "operon", hint: "原核生物にみられる、プロモーター・オペレーター・構造遺伝子のまとまり。" },
+  { id: 64, subject: "生物", category: "遺伝情報とバイオ技術", jp: "スプライシング", en: "splicing", hint: "RNA前駆体からイントロンを取り除き、エキソンをつなぎ合わせる過程。" },
+  { id: 65, subject: "生物", category: "遺伝情報とバイオ技術", jp: "転写因子", en: "transcription factor", hint: "DNAの特定の配列に結合し、転写の開始を調節するタンパク質。" },
+  { id: 66, subject: "生物", category: "遺伝情報とバイオ技術", jp: "制限酵素", en: "restriction enzyme", hint: "特定の塩基配列を認識してDNAを切断する「遺伝子のハサミ」。" },
+  { id: 67, subject: "生物", category: "遺伝情報とバイオ技術", jp: "プラスミド", en: "plasmid", hint: "大腸菌などの細胞内にある小さな環状DNA。ベクター（運び屋）として使われる。" },
+  { id: 68, subject: "生物", category: "遺伝情報とバイオ技術", jp: "電気泳動", en: "electrophoresis", hint: "DNA断片などを大きさごとに分離する実験手法。" },
+  { id: 69, subject: "生物", category: "遺伝情報とバイオ技術", jp: "幹細胞", en: "stem cell", hint: "自己複製能とさまざまな細胞に分化する能力をもつ細胞（iPS細胞など）。" },
+  { id: 70, subject: "生物", category: "遺伝情報とバイオ技術", jp: "遺伝子発現", en: "gene expression", hint: "遺伝子の情報をもとにタンパク質などが合成され、形質が現れること。" },
+
+  // --- 【生物】8. 生殖と発生 (10問) ---
+  { id: 71, subject: "生物", category: "生殖と発生", jp: "減数分裂", en: "meiosis", hint: "生殖細胞をつくるときに染色体数が半減する細胞分裂。" },
+  { id: 72, subject: "生物", category: "生殖と発生", jp: "受精", en: "fertilization", hint: "卵と精子が合体して受精卵になること。" },
+  { id: 73, subject: "生物", category: "生殖と発生", jp: "配偶子", en: "gamete", hint: "卵や精子など、有性生殖で合体する生殖細胞。" },
+  { id: 74, subject: "生物", category: "生殖と発生", jp: "卵割", en: "cleavage", hint: "受精卵の初期に起こる、成長を伴わない速い体細胞分裂。" },
+  { id: 75, subject: "生物", category: "生殖と発生", jp: "胚", en: "embryo", hint: "受精卵が分裂を始めてから、自分で餌をとれるようになるまでの個体。" },
+  { id: 76, subject: "生物", category: "生殖と発生", jp: "誘導", en: "induction", hint: "ある胚の領域（形成体など）が隣の領域に働きかけて分化を促す現象。" },
+  { id: 77, subject: "生物", category: "生殖と発生", jp: "分化", en: "differentiation", hint: "未熟な細胞が特定の形や働きをもつ細胞に変化していくこと。" },
+  { id: 78, subject: "生物", category: "生殖と発生", jp: "アポトーシス", en: "apoptosis", hint: "オタマジャクシの尾の消失や指の形成などでみられるプログラムされた細胞死。" },
+  { id: 79, subject: "生物", category: "生殖と発生", jp: "重複受精", en: "double fertilization", hint: "被子植物に特有の、2個の精細胞がそれぞれ卵細胞・中央細胞と受精する現象。" },
+  { id: 80, subject: "生物", category: "生殖と発生", jp: "胚乳", en: "endosperm", hint: "重複受精によって生じる、種子の発芽のための栄養貯蔵組織（3n）。" },
+
+  // --- 【生物】9. 生物の環境応答（神経・植物ホルモン） (10問) ---
+  { id: 81, subject: "生物", category: "生物の環境応答", jp: "ニューロン（神経細胞）", en: "neuron", hint: "神経系を構成する基本単位の細胞。" },
+  { id: 82, subject: "生物", category: "生物の環境応答", jp: "活動電位", en: "action potential", hint: "閾値以上の刺激を受けたときに発生する膜電位の急激な変化（興奮）。" },
+  { id: 83, subject: "生物", category: "生物の環境応答", jp: "シナプス", en: "synapse", hint: "ニューロンどうし、またはニューロンと効果器の間の接続部。" },
+  { id: 84, subject: "生物", category: "生物の環境応答", jp: "神経伝達物質", en: "neurotransmitter", hint: "シナプス小胞から放出され、次の細胞に情報を伝える物質。" },
+  { id: 85, subject: "生物", category: "生物の環境応答", jp: "受容器", en: "receptor", hint: "光・音・化学物質などの刺激を受け取る感覚器官や細胞（受容体も同語）。" },
+  { id: 86, subject: "生物", category: "生物の環境応答", jp: "網膜", en: "retina", hint: "眼球の奥にあり、視細胞（錐体細胞・桿体細胞）が並ぶ膜。" },
+  { id: 87, subject: "生物", category: "生物の環境応答", jp: "オーキシン", en: "auxin", hint: "細胞の伸長成長を促進し、屈性に関わる代表的な植物ホルモン。" },
+  { id: 88, subject: "生物", category: "生物の環境応答", jp: "ジベレリン", en: "gibberellin", hint: "種子の発芽促進や茎の伸長、果実の無種子化に関わる植物ホルモン。" },
+  { id: 89, subject: "生物", category: "生物の環境応答", jp: "屈性", en: "tropism", hint: "光や重力など、刺激の方向に対して植物が一定方向に曲がる性質。" },
+  { id: 90, subject: "生物", category: "生物の環境応答", jp: "概日リズム", en: "circadian rhythm", hint: "約24時間周期で変動する体内時計のリズム。" },
+
+  // --- 【生物】10. 生態と環境・進化と系統 (10問) ---
+  { id: 91, subject: "生物", category: "進化と系統・個体群", jp: "個体群", en: "population", hint: "一定の地域に生息する同種個体の集まり。英語長文では「人口」の意味でも頻出。" },
+  { id: 92, subject: "生物", category: "進化と系統・個体群", jp: "環境収容力", en: "carrying capacity", hint: "ある環境が維持できる個体数の上限値（Kで表される）。" },
+  { id: 93, subject: "生物", category: "進化と系統・個体群", jp: "共生", en: "symbiosis", hint: "異なる種の生物が密接な関係をもって生活すること（相利共生など）。" },
+  { id: 94, subject: "生物", category: "進化と系統・個体群", jp: "自然選択", en: "natural selection", hint: "ダーウィンが提唱した、環境に適応した個体がより多くの子孫を残す進化のしくみ。" },
+  { id: 95, subject: "生物", category: "進化と系統・個体群", jp: "遺伝的浮動", en: "genetic drift", hint: "偶然によって集団内の遺伝子頻度が変化する現象（特に小集団で顕著）。" },
+  { id: 96, subject: "生物", category: "進化と系統・個体群", jp: "種分化", en: "speciation", hint: "1つの種から生殖的隔離などによって新しい種が生じること。" },
+  { id: 97, subject: "生物", category: "進化と系統・個体群", jp: "相同器官", en: "homologous organ", hint: "ヒトの腕とクジラのひれのように、共通の祖先に由来する器官。" },
+  { id: 98, subject: "生物", category: "進化と系統・個体群", jp: "系統樹", en: "phylogenetic tree", hint: "生物の進化の道筋や類縁関係を枝分かれの図で表したもの。" },
+  { id: 99, subject: "生物", category: "進化と系統・個体群", jp: "分子時計", en: "molecular clock", hint: "DNAやタンパク質のアミノ酸配列の違いから分岐年代を推定する考え方。" },
+  { id: 100, subject: "生物", category: "進化と系統・個体群", jp: "絶滅", en: "extinction", hint: "ある生物種が地球上から完全にいなくなること。" }
+];
+
+/**
+ * ============================================================================
+ * 2. アプリの状態管理（State）
+ * ============================================================================
+ */
+let currentQuestions = [];
+let initialSetQuestions = [];
+let wrongQuestions = [];
+let currentIndex = 0;
+let score = 0;
+let isAnswered = false;
+let currentChoices = [];
+
+// 初期化処理：トップ画面の分野別ボタンを自動生成
+function initMenu() {
+  const basicCategories = [...new Set(WORD_DATABASE.filter(w => w.subject === "生物基礎").map(w => w.category))];
+  const advCategories = [...new Set(WORD_DATABASE.filter(w => w.subject === "生物").map(w => w.category))];
+
+  const basicContainer = document.getElementById("menu-basic");
+  basicCategories.forEach(cat => {
+    const count = WORD_DATABASE.filter(w => w.subject === "生物基礎" && w.category === cat).length;
+    const btn = document.createElement("button");
+    btn.className = "btn btn-outline";
+    btn.innerHTML = `${cat} <span class="badge-count">${count}問</span>`;
+    btn.onclick = () => startQuiz("生物基礎", cat);
+    basicContainer.appendChild(btn);
+  });
+
+  const advContainer = document.getElementById("menu-advanced");
+  advCategories.forEach(cat => {
+    const count = WORD_DATABASE.filter(w => w.subject === "生物" && w.category === cat).length;
+    const btn = document.createElement("button");
+    btn.className = "btn btn-outline";
+    btn.innerHTML = `${cat} <span class="badge-count">${count}問</span>`;
+    btn.onclick = () => startQuiz("生物", cat);
+    advContainer.appendChild(btn);
+  });
+}
+
+// 画面切り替え
+function showScreen(screenId) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(screenId).classList.add("active");
+}
+
+function goHome() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  showScreen("screen-home");
+}
+
+// 配列シャッフル関数
+function shuffle(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/**
+ * ============================================================================
+ * 3. クイズ進行ロジック
+ * ============================================================================
+ */
+function startQuiz(subject, category) {
+  let filtered = WORD_DATABASE;
+  if (subject !== "ALL") {
+    filtered = filtered.filter(w => w.subject === subject);
+  }
+  if (category !== "ALL") {
+    filtered = filtered.filter(w => w.category === category);
+  }
+
+  initialSetQuestions = shuffle(filtered);
+  setupSession(initialSetQuestions);
+}
+
+function retrySameSet() {
+  setupSession(shuffle(initialSetQuestions));
+}
+
+function retryWrongQuestions() {
+  if (wrongQuestions.length === 0) return;
+  setupSession(shuffle(wrongQuestions));
+}
+
+function setupSession(questionsList) {
+  currentQuestions = questionsList;
+  wrongQuestions = [];
+  currentIndex = 0;
+  score = 0;
+  showScreen("screen-quiz");
+  renderQuestion();
+}
+
+function renderQuestion() {
+  isAnswered = false;
+  const q = currentQuestions[currentIndex];
+
+  // ヘッダーとプログレスバー更新
+  document.getElementById("quiz-tag").textContent = `${q.subject} / ${q.category}`;
+  document.getElementById("q-current").textContent = currentIndex + 1;
+  document.getElementById("q-total").textContent = currentQuestions.length;
+  document.getElementById("q-score").textContent = score;
+  const progressPercent = (currentIndex / currentQuestions.length) * 100;
+  document.getElementById("progress-fill").style.width = `${progressPercent}%`;
+
+  // 問題文表示
+  document.getElementById("question-jp").textContent = q.jp;
+
+  // フィードバックを隠す
+  const feedbackArea = document.getElementById("feedback-area");
+  feedbackArea.classList.remove("show");
+
+  // 4択の選択肢を生成（同じ科目から優先的にダミー選択肢を選ぶ）
+  let sameSubjectPool = WORD_DATABASE.filter(w => w.id !== q.id && w.subject === q.subject);
+  if (sameSubjectPool.length < 3) {
+    sameSubjectPool = WORD_DATABASE.filter(w => w.id !== q.id);
+  }
+  const distractors = shuffle(sameSubjectPool).slice(0, 3);
+  currentChoices = shuffle([q, ...distractors]);
+
+  const choiceArea = document.getElementById("mode-choice-area");
+  choiceArea.innerHTML = "";
+
+  currentChoices.forEach((choiceObj, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "choice-btn";
+    btn.dataset.index = idx;
+    btn.innerHTML = `<span class="key-hint">${idx + 1}</span> <span>${choiceObj.en}</span>`;
+    btn.onclick = () => checkAnswer(idx);
+    choiceArea.appendChild(btn);
+  });
+}
+
+function checkAnswer(selectedIndex) {
+  if (isAnswered) return;
+  isAnswered = true;
+
+  const q = currentQuestions[currentIndex];
+  const selectedObj = currentChoices[selectedIndex];
+  const isCorrect = (selectedObj.id === q.id);
+
+  // ボタンのスタイル更新
+  const buttons = document.querySelectorAll(".choice-btn");
+  buttons.forEach((btn, idx) => {
+    btn.disabled = true;
+    if (currentChoices[idx].id === q.id) {
+      btn.classList.add("correct");
+    } else if (idx === selectedIndex && !isCorrect) {
+      btn.classList.add("wrong");
+    }
+  });
+
+  // 音声自動再生（正解の英単語を読み上げ）
+  speakText(q.en);
+
+  // 正解・不正解のリアクション
+  const badge = document.getElementById("result-badge");
+  if (isCorrect) {
+    score++;
+    document.getElementById("q-score").textContent = score;
+    badge.textContent = "🎉 正解！ Excellent!";
+    badge.className = "result-badge ok";
+    triggerCorrectCelebration();
+  } else {
+    wrongQuestions.push(q);
+    badge.textContent = `❌ 不正解… 正解は「 ${q.en} 」`;
+    badge.className = "result-badge ng";
+  }
+
+  // 解説表示
+  document.getElementById("explanation-text").innerHTML =
+    `<strong>${q.jp} ＝ ${q.en}</strong><br>${q.hint}`;
+
+  const nextBtn = document.getElementById("next-btn");
+  nextBtn.textContent = (currentIndex === currentQuestions.length - 1)
+    ? "結果を見る (Enter / Space) 🏁"
+    : "次の問題へ (Enter / Space) ➡";
+
+  document.getElementById("feedback-area").classList.add("show");
+}
+
+function nextQuestion() {
+  if (!isAnswered) return;
+  if (currentIndex < currentQuestions.length - 1) {
+    currentIndex++;
+    renderQuestion();
+  } else {
+    showResultScreen();
+  }
+}
+
+function showResultScreen() {
+  document.getElementById("progress-fill").style.width = "100%";
+  showScreen("screen-result");
+
+  const total = currentQuestions.length;
+  document.getElementById("final-score").textContent = `${score} / ${total}`;
+
+  const msgEl = document.getElementById("result-message");
+  const retryWrongBtn = document.getElementById("retry-wrong-btn");
+  const wrongSection = document.getElementById("wrong-section");
+  const wrongListEl = document.getElementById("wrong-list");
+
+  if (wrongQuestions.length === 0) {
+    msgEl.textContent = "パーフェクト！全問正解です！素晴らしい！";
+    retryWrongBtn.style.display = "none";
+    wrongSection.style.display = "none";
+    launchConfetti(140);
+  } else {
+    msgEl.textContent = `あと ${wrongQuestions.length} 問！間違えた単語を復習して完璧にしよう。`;
+    retryWrongBtn.style.display = "inline-flex";
+    retryWrongBtn.textContent = `🔥 間違えた単語だけ再挑戦する（${wrongQuestions.length}問）`;
+    wrongSection.style.display = "block";
+
+    wrongListEl.innerHTML = "";
+    wrongQuestions.forEach(w => {
+      const item = document.createElement("div");
+      item.className = "wrong-item";
+
+      const textDiv = document.createElement("div");
+      textDiv.innerHTML = `<strong>${w.jp}</strong> ： <span style="color:var(--primary); font-weight:bold;">${w.en}</span>`;
+
+      const audioBtn = document.createElement("button");
+      audioBtn.className = "audio-btn";
+      audioBtn.style.padding = "4px 10px";
+      audioBtn.style.fontSize = "0.8rem";
+      audioBtn.textContent = "🔊 聞く";
+      audioBtn.onclick = () => speakText(w.en);
+
+      item.appendChild(textDiv);
+      item.appendChild(audioBtn);
+      wrongListEl.appendChild(item);
+    });
+  }
+}
+
+/**
+ * ============================================================================
+ * 4. 音声読み上げ機能（Web Speech API）
+ * ============================================================================
+ */
+function speakText(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "en-US";
+  utterance.rate = 0.95;
+  window.speechSynthesis.speak(utterance);
+}
+
+function speakCurrentWord() {
+  if (currentQuestions[currentIndex]) {
+    speakText(currentQuestions[currentIndex].en);
+  }
+}
+
+/**
+ * ============================================================================
+ * 5. キーボード操作サポート（PC学習の効率化）
+ * ============================================================================
+ */
+document.addEventListener("keydown", (e) => {
+  const quizScreen = document.getElementById("screen-quiz");
+  if (!quizScreen.classList.contains("active")) return;
+
+  if (!isAnswered) {
+    if (["1", "2", "3", "4"].includes(e.key)) {
+      const idx = parseInt(e.key, 10) - 1;
+      if (idx < currentChoices.length) {
+        checkAnswer(idx);
+      }
+    }
+  } else {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      nextQuestion();
+    }
+  }
+
+  if ((e.key === "r" || e.key === "R") && isAnswered) {
+    speakCurrentWord();
+  }
+});
+
+/**
+ * ============================================================================
+ * 6. 正解時の派手なアクション（枠発光＋紙吹雪アニメーション）
+ * ============================================================================
+ */
+function triggerCorrectCelebration() {
+  const container = document.getElementById("app-container");
+  container.classList.remove("flash-correct");
+  void container.offsetWidth;
+  container.classList.add("flash-correct");
+
+  launchConfetti(65);
+}
+
+function launchConfetti(particleCount) {
+  const canvas = document.getElementById("confetti-canvas");
+  const ctx = canvas.getContext("2d");
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ["#2563eb", "#16a34a", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
+  const particles = [];
+
+  for (let i = 0; i < particleCount; i++) {
+    particles.push({
+      x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+      y: canvas.height / 2 + 50,
+      vx: (Math.random() - 0.5) * 18,
+      vy: (Math.random() - 1.2) * 18 - 4,
+      size: Math.random() * 8 + 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rotation: Math.random() * 360,
+      rotationSpeed: (Math.random() - 0.5) * 12
+    });
+  }
+
+  let frame = 0;
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let activeParticles = 0;
+
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.55;
+      p.vx *= 0.98;
+      p.rotation += p.rotationSpeed;
+
+      if (p.y < canvas.height + 20) {
+        activeParticles++;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        ctx.restore();
+      }
+    });
+
+    frame++;
+    if (activeParticles > 0 && frame < 120) {
+      requestAnimationFrame(animate);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+  animate();
+}
+
+// アプリ起動時にメニューを生成
+initMenu();
+</script>
+</body>
+</html>
