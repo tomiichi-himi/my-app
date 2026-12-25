@@ -277,7 +277,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
     flex-wrap: wrap;
     gap: 10px;
   }
@@ -304,8 +304,45 @@
   }
   .audio-btn:hover { background: #dbeafe; }
 
-  .explanation-text {
+  /* 発音記号・カタカナボックス */
+  .pronunciation-box {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .en-word-big {
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: var(--primary);
+  }
+
+  .ipa-text {
+    font-family: "Lucida Sans Unicode", "Arial Unicode MS", sans-serif;
+    font-size: 1rem;
+    color: #475569;
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+
+  .katakana-text {
     font-size: 0.98rem;
+    font-weight: bold;
+    color: #0f766e;
+    background: #ccfbf1;
+    padding: 2px 10px;
+    border-radius: 6px;
+  }
+
+  .explanation-text {
+    font-size: 0.96rem;
     line-height: 1.6;
     color: #334155;
   }
@@ -346,7 +383,7 @@
 
   .wrong-list {
     text-align: left;
-    max-height: 260px;
+    max-height: 280px;
     overflow-y: auto;
     border: 1px solid var(--border);
     border-radius: 10px;
@@ -363,6 +400,12 @@
     gap: 10px;
   }
   .wrong-item:last-child { border-bottom: none; }
+
+  .wrong-item-pron {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
 
   .result-actions {
     display: flex;
@@ -387,7 +430,7 @@
   <!-- 1. トップ画面（科目・分野選択） -->
   <div id="screen-home" class="screen active">
     <h1>🧬 生物基礎・生物 英単語マスター</h1>
-    <p class="subtitle">共通テストの英語長文・理系英語に出てくる重要用語100選</p>
+    <p class="subtitle">共通テストの英語長文・理系英語に出てくる重要用語100選（発音記号・カタカナ付き）</p>
 
     <div class="section-title">総合コース</div>
     <div class="menu-grid">
@@ -441,6 +484,7 @@
           🔊 発音を聞く (Rキー)
         </button>
       </div>
+      <div class="pronunciation-box" id="pronunciation-box"></div>
       <div class="explanation-text" id="explanation-text"></div>
       <div class="next-btn-wrap">
         <button class="btn" id="next-btn" onclick="nextQuestion()">次の問題へ (Enter / Space) ➡</button>
@@ -461,7 +505,7 @@
     </div>
 
     <div id="wrong-section" style="display: none;">
-      <div class="wrong-section-title">今回間違えた単語リスト（発音を確認しよう）</div>
+      <div class="wrong-section-title">今回間違えた単語リスト（発音・読み方を確認しよう）</div>
       <div class="wrong-list" id="wrong-list"></div>
     </div>
 
@@ -482,131 +526,130 @@
 <script>
 /**
  * ============================================================================
- * 1. 問題データベース（全100問：生物基礎50問 ＋ 生物50問）
+ * 1. 問題データベース（全100問：発音記号 ipa・カタカナ読み kana 付き）
  * ※ 後から単語を追加・修正したい場合はこの配列を編集してください。
- * ※ 将来の「スペル入力モード」でもそのまま使えるデータ構造になっています。
  * ============================================================================
  */
 const WORD_DATABASE = [
   // --- 【生物基礎】1. 生物の特徴と細胞 (10問) ---
-  { id: 1, subject: "生物基礎", category: "生物の特徴と細胞", jp: "細胞", en: "cell", hint: "生物の基本単位。cell phone（携帯電話）のcellと同じ語源（小部屋）。" },
-  { id: 2, subject: "生物基礎", category: "生物の特徴と細胞", jp: "真核生物", en: "eukaryote", hint: "eu-（真の）＋ karyon（核）から成る語。" },
-  { id: 3, subject: "生物基礎", category: "生物の特徴と細胞", jp: "原核生物", en: "prokaryote", hint: "pro-（前の・原始の）＋ karyon（核）。核膜をもたない。" },
-  { id: 4, subject: "生物基礎", category: "生物の特徴と細胞", jp: "ミトコンドリア", en: "mitochondrion", hint: "複数形は mitochondria。呼吸の場となる細胞小器官。" },
-  { id: 5, subject: "生物基礎", category: "生物の特徴と細胞", jp: "葉緑体", en: "chloroplast", hint: "chloro-（緑の）＋ plast（形成体）。光合成の場。" },
-  { id: 6, subject: "生物基礎", category: "生物の特徴と細胞", jp: "細胞膜", en: "cell membrane", hint: "membrane は「薄い膜」という意味。" },
-  { id: 7, subject: "生物基礎", category: "生物の特徴と細胞", jp: "細胞壁", en: "cell wall", hint: "植物細胞や菌類・細菌にみられる丈夫な壁。" },
-  { id: 8, subject: "生物基礎", category: "生物の特徴と細胞", jp: "光合成", en: "photosynthesis", hint: "photo（光）＋ synthesis（合成）。" },
-  { id: 9, subject: "生物基礎", category: "生物の特徴と細胞", jp: "細胞呼吸", en: "cellular respiration", hint: "respiration は「呼吸」。" },
-  { id: 10, subject: "生物基礎", category: "生物の特徴と細胞", jp: "代謝", en: "metabolism", hint: "生体内の化学反応全体（同化と異化）。" },
+  { id: 1, subject: "生物基礎", category: "生物の特徴と細胞", jp: "細胞", en: "cell", ipa: "/sel/", kana: "セル", hint: "生物の基本単位。cell phone（携帯電話）のcellと同じ語源（小部屋）。" },
+  { id: 2, subject: "生物基礎", category: "生物の特徴と細胞", jp: "真核生物", en: "eukaryote", ipa: "/juːˈkærioʊt/", kana: "ユーカリオウト", hint: "eu-（真の）＋ karyon（核）から成る語。" },
+  { id: 3, subject: "生物基礎", category: "生物の特徴と細胞", jp: "原核生物", en: "prokaryote", ipa: "/proʊˈkærioʊt/", kana: "プロカリオウト", hint: "pro-（前の・原始の）＋ karyon（核）。核膜をもたない。" },
+  { id: 4, subject: "生物基礎", category: "生物の特徴と細胞", jp: "ミトコンドリア", en: "mitochondrion", ipa: "/ˌmaɪtəˈkɑːndriən/", kana: "マイトカンドリオン", hint: "複数形は mitochondria（マイトカンドリア）。呼吸の場となる細胞小器官。" },
+  { id: 5, subject: "生物基礎", category: "生物の特徴と細胞", jp: "葉緑体", en: "chloroplast", ipa: "/ˈklɔːrəplæst/", kana: "クローロプラスト", hint: "chloro-（緑の）＋ plast（形成体）。光合成の場。" },
+  { id: 6, subject: "生物基礎", category: "生物の特徴と細胞", jp: "細胞膜", en: "cell membrane", ipa: "/sel ˈmembreɪn/", kana: "セル メンブレイン", hint: "membrane は「薄い膜」という意味。" },
+  { id: 7, subject: "生物基礎", category: "生物の特徴と細胞", jp: "細胞壁", en: "cell wall", ipa: "/sel wɔːl/", kana: "セル ウォール", hint: "植物細胞や菌類・細菌にみられる丈夫な壁。" },
+  { id: 8, subject: "生物基礎", category: "生物の特徴と細胞", jp: "光合成", en: "photosynthesis", ipa: "/ˌfoʊtoʊˈsɪnθəsɪs/", kana: "フォウトウシンセシス", hint: "photo（光）＋ synthesis（合成）。" },
+  { id: 9, subject: "生物基礎", category: "生物の特徴と細胞", jp: "細胞呼吸", en: "cellular respiration", ipa: "/ˈseljələr ˌrespəˈreɪʃn/", kana: "セリュラー レスピレイション", hint: "respiration は「呼吸」。" },
+  { id: 10, subject: "生物基礎", category: "生物の特徴と細胞", jp: "代謝", en: "metabolism", ipa: "/məˈtæbəlɪzəm/", kana: "メタボリズム", hint: "生体内の化学反応全体（同化と異化）。" },
 
   // --- 【生物基礎】2. 遺伝子とその働き (10問) ---
-  { id: 11, subject: "生物基礎", category: "遺伝子とその働き", jp: "染色体", en: "chromosome", hint: "chromo-（色）＋ some（体）。染色液によく染まる構造体。" },
-  { id: 12, subject: "生物基礎", category: "遺伝子とその働き", jp: "二重らせん", en: "double helix", hint: "helix は「らせん構造」。DNAの基本構造。" },
-  { id: 13, subject: "生物基礎", category: "遺伝子とその働き", jp: "ヌクレオチド", en: "nucleotide", hint: "リン酸・糖・塩基からなる核酸の基本単位。" },
-  { id: 14, subject: "生物基礎", category: "遺伝子とその働き", jp: "塩基対", en: "base pair", hint: "AとT、GとCの相補的な結合ペア。" },
-  { id: 15, subject: "生物基礎", category: "遺伝子とその働き", jp: "複製", en: "replication", hint: "DNAが自分と同じコピーをつくること。" },
-  { id: 16, subject: "生物基礎", category: "遺伝子とその働き", jp: "転写", en: "transcription", hint: "DNAの塩基配列をmRNAに写しとること。" },
-  { id: 17, subject: "生物基礎", category: "遺伝子とその働き", jp: "翻訳", en: "translation", hint: "mRNAの暗号をもとにアミノ酸をつなげてタンパク質をつくること。" },
-  { id: 18, subject: "生物基礎", category: "遺伝子とその働き", jp: "ゲノム", en: "genome", hint: "gene（遺伝子）＋ chromosome（染色体）を組み合わせた言葉。" },
-  { id: 19, subject: "生物基礎", category: "遺伝子とその働き", jp: "体細胞分裂", en: "mitosis", hint: "体細胞が増えるときの核分裂のしくみ。" },
-  { id: 20, subject: "生物基礎", category: "遺伝子とその働き", jp: "タンパク質", en: "protein", hint: "アミノ酸が多数ペプチド結合した生体高分子。" },
+  { id: 11, subject: "生物基礎", category: "遺伝子とその働き", jp: "染色体", en: "chromosome", ipa: "/ˈkroʊməsoʊm/", kana: "クロウモソウム", hint: "chromo-（色）＋ some（体）。染色液によく染まる構造体。" },
+  { id: 12, subject: "生物基礎", category: "遺伝子とその働き", jp: "二重らせん", en: "double helix", ipa: "/ˈdʌbl ˈhiːlɪks/", kana: "ダブル ヒーリックス", hint: "helix は「らせん構造」。DNAの基本構造。" },
+  { id: 13, subject: "生物基礎", category: "遺伝子とその働き", jp: "ヌクレオチド", en: "nucleotide", ipa: "/ˈnuːkliətaɪd/", kana: "ニュークリオタイド", hint: "リン酸・糖・塩基からなる核酸の基本単位。" },
+  { id: 14, subject: "生物基礎", category: "遺伝子とその働き", jp: "塩基対", en: "base pair", ipa: "/beɪs per/", kana: "ベイス ペア", hint: "AとT、GとCの相補的な結合ペア。" },
+  { id: 15, subject: "生物基礎", category: "遺伝子とその働き", jp: "複製", en: "replication", ipa: "/ˌreplɪˈkeɪʃn/", kana: "レプリケイション", hint: "DNAが自分と同じコピーをつくること。" },
+  { id: 16, subject: "生物基礎", category: "遺伝子とその働き", jp: "転写", en: "transcription", ipa: "/trænˈskrɪpʃn/", kana: "トランスクリプション", hint: "DNAの塩基配列をmRNAに写しとること。" },
+  { id: 17, subject: "生物基礎", category: "遺伝子とその働き", jp: "翻訳", en: "translation", ipa: "/trænzˈleɪʃn/", kana: "トランスレイション", hint: "mRNAの暗号をもとにアミノ酸をつなげてタンパク質をつくること。" },
+  { id: 18, subject: "生物基礎", category: "遺伝子とその働き", jp: "ゲノム", en: "genome", ipa: "/ˈdʒiːnoʊm/", kana: "ジーノウム", hint: "gene（遺伝子）＋ chromosome（染色体）を組み合わせた言葉。" },
+  { id: 19, subject: "生物基礎", category: "遺伝子とその働き", jp: "体細胞分裂", en: "mitosis", ipa: "/maɪˈtoʊsɪs/", kana: "マイトウシス", hint: "体細胞が増えるときの核分裂のしくみ。" },
+  { id: 20, subject: "生物基礎", category: "遺伝子とその働き", jp: "タンパク質", en: "protein", ipa: "/ˈproʊtiːn/", kana: "プロウティーン", hint: "アミノ酸が多数ペプチド結合した生体高分子。" },
 
   // --- 【生物基礎】3. 体内環境の維持 (10問) ---
-  { id: 21, subject: "生物基礎", category: "体内環境の維持", jp: "恒常性（ホメオスタシス）", en: "homeostasis", hint: "homeo-（同じ）＋ stasis（状態）。体内環境を一定に保つ性質。" },
-  { id: 22, subject: "生物基礎", category: "体内環境の維持", jp: "自律神経系", en: "autonomic nervous system", hint: "交感神経と副交感神経からなる神経系。" },
-  { id: 23, subject: "生物基礎", category: "体内環境の維持", jp: "ホルモン", en: "hormone", hint: "内分泌腺から血液中に分泌される情報伝達物質。" },
-  { id: 24, subject: "生物基礎", category: "体内環境の維持", jp: "インスリン", en: "insulin", hint: "すい臓のランゲルハンス島B細胞から分泌され、血糖値を下げる。" },
-  { id: 25, subject: "生物基礎", category: "体内環境の維持", jp: "赤血球", en: "red blood cell", hint: "ヘモグロビンを含み、酸素を運搬する血球（erythrocyteともいう）。" },
-  { id: 26, subject: "生物基礎", category: "体内環境の維持", jp: "血小板", en: "platelet", hint: "血液凝固に関与する細胞片。" },
-  { id: 27, subject: "生物基礎", category: "体内環境の維持", jp: "血液凝固", en: "blood coagulation", hint: "傷口でフィブリンが血球をからめとって血を止める反応。" },
-  { id: 28, subject: "生物基礎", category: "体内環境の維持", jp: "ネフロン（腎単位）", en: "nephron", hint: "腎小体（糸球体＋ボーマンのう）と細尿管からなる構造単位。" },
-  { id: 29, subject: "生物基礎", category: "体内環境の維持", jp: "再吸収", en: "reabsorption", hint: "原尿中のグルコースや必要な水分などを血液中に戻す働き。" },
-  { id: 30, subject: "生物基礎", category: "体内環境の維持", jp: "視床下部", en: "hypothalamus", hint: "間脳にあり、自律神経やホルモン分泌の中枢として働く。" },
+  { id: 21, subject: "生物基礎", category: "体内環境の維持", jp: "恒常性（ホメオスタシス）", en: "homeostasis", ipa: "/ˌhoʊmioʊˈsteɪsɪs/", kana: "ホウミオウステイシス", hint: "homeo-（同じ）＋ stasis（状態）。体内環境を一定に保つ性質。" },
+  { id: 22, subject: "生物基礎", category: "体内環境の維持", jp: "自律神経系", en: "autonomic nervous system", ipa: "/ˌɔːtəˈnɑːmɪk ˈnɜːrvəs ˈsɪstəm/", kana: "オートノミック ナーヴァス システム", hint: "交感神経と副交感神経からなる神経系。" },
+  { id: 23, subject: "生物基礎", category: "体内環境の維持", jp: "ホルモン", en: "hormone", ipa: "/ˈhɔːrmoʊn/", kana: "ホーモウン", hint: "内分泌腺から血液中に分泌される情報伝達物質。" },
+  { id: 24, subject: "生物基礎", category: "体内環境の維持", jp: "インスリン", en: "insulin", ipa: "/ˈɪnsəlɪn/", kana: "インスリン", hint: "すい臓のランゲルハンス島B細胞から分泌され、血糖値を下げる。" },
+  { id: 25, subject: "生物基礎", category: "体内環境の維持", jp: "赤血球", en: "red blood cell", ipa: "/red blʌd sel/", kana: "レッド ブラッド セル", hint: "ヘモグロビンを含み、酸素を運搬する血球（erythrocyteともいう）。" },
+  { id: 26, subject: "生物基礎", category: "体内環境の維持", jp: "血小板", en: "platelet", ipa: "/ˈpleɪtlət/", kana: "プレイトレット", hint: "血液凝固に関与する細胞片。" },
+  { id: 27, subject: "生物基礎", category: "体内環境の維持", jp: "血液凝固", en: "blood coagulation", ipa: "/blʌd koʊˌæɡjuˈleɪʃn/", kana: "ブラッド コアギュレイション", hint: "傷口でフィブリンが血球をからめとって血を止める反応。" },
+  { id: 28, subject: "生物基礎", category: "体内環境の維持", jp: "ネフロン（腎単位）", en: "nephron", ipa: "/ˈnefrɑːn/", kana: "ネフロン", hint: "腎小体（糸球体＋ボーマンのう）と細尿管からなる構造単位。" },
+  { id: 29, subject: "生物基礎", category: "体内環境の維持", jp: "再吸収", en: "reabsorption", ipa: "/ˌriːəbˈzɔːrpʃn/", kana: "リーアブソープション", hint: "原尿中のグルコースや必要な水分などを血液中に戻す働き。" },
+  { id: 30, subject: "生物基礎", category: "体内環境の維持", jp: "視床下部", en: "hypothalamus", ipa: "/ˌhaɪpoʊˈθæləməs/", kana: "ハイポウサラマス", hint: "間脳にあり、自律神経やホルモン分泌の中枢として働く。" },
 
   // --- 【生物基礎】4. 免疫 (10問) ---
-  { id: 31, subject: "生物基礎", category: "免疫", jp: "免疫", en: "immunity", hint: "病原体などの異物から体を守るしくみ。" },
-  { id: 32, subject: "生物基礎", category: "免疫", jp: "抗原", en: "antigen", hint: "antibody generator（抗体を生み出すもの）が語源。" },
-  { id: 33, subject: "生物基礎", category: "免疫", jp: "抗体", en: "antibody", hint: "特定の抗原に特異的に結合するタンパク質（免疫グロブリン）。" },
-  { id: 34, subject: "生物基礎", category: "免疫", jp: "食作用", en: "phagocytosis", hint: "マクロファージや好中球が異物を取り込んで分解する働き。" },
-  { id: 35, subject: "生物基礎", category: "免疫", jp: "マクロファージ", en: "macrophage", hint: "macro-（大きい）＋ phage（食べるもの）。抗原提示も行う。" },
-  { id: 36, subject: "生物基礎", category: "免疫", jp: "リンパ球", en: "lymphocyte", hint: "T細胞やB細胞などの白血球の仲間。" },
-  { id: 37, subject: "生物基礎", category: "免疫", jp: "ワクチン", en: "vaccine", hint: "弱毒化・無毒化した病原体などを接種して免疫記憶をつくる。" },
-  { id: 38, subject: "生物基礎", category: "免疫", jp: "アレルギー", en: "allergy", hint: "特定の抗原に対して免疫が過剰に反応してしまう現象。" },
-  { id: 39, subject: "生物基礎", category: "免疫", jp: "自然免疫", en: "innate immunity", hint: "生まれつき備わっている、異物を非特異的に排除するしくみ。" },
-  { id: 40, subject: "生物基礎", category: "免疫", jp: "適応免疫（獲得免疫）", en: "adaptive immunity", hint: "抗原の情報を記憶し、特異的に攻撃するしくみ。" },
+  { id: 31, subject: "生物基礎", category: "免疫", jp: "免疫", en: "immunity", ipa: "/ɪˈmjuːnəti/", kana: "イミューニティ", hint: "病原体などの異物から体を守るしくみ。" },
+  { id: 32, subject: "生物基礎", category: "免疫", jp: "抗原", en: "antigen", ipa: "/ˈæntɪdʒən/", kana: "アンティジェン", hint: "antibody generator（抗体を生み出すもの）が語源。" },
+  { id: 33, subject: "生物基礎", category: "免疫", jp: "抗体", en: "antibody", ipa: "/ˈæntibɑːdi/", kana: "アンティバディ", hint: "特定の抗原に特異的に結合するタンパク質（免疫グロブリン）。" },
+  { id: 34, subject: "生物基礎", category: "免疫", jp: "食作用", en: "phagocytosis", ipa: "/ˌfæɡəsaɪˈtoʊsɪs/", kana: "ファゴサイトウシス", hint: "マクロファージや好中球が異物を取り込んで分解する働き。" },
+  { id: 35, subject: "生物基礎", category: "免疫", jp: "マクロファージ", en: "macrophage", ipa: "/ˈmækroʊfeɪdʒ/", kana: "マクロウフェイジ", hint: "macro-（大きい）＋ phage（食べるもの）。抗原提示も行う。" },
+  { id: 36, subject: "生物基礎", category: "免疫", jp: "リンパ球", en: "lymphocyte", ipa: "/ˈlɪmfəsaɪt/", kana: "リンフォサイト", hint: "T細胞やB細胞などの白血球の仲間。" },
+  { id: 37, subject: "生物基礎", category: "免疫", jp: "ワクチン", en: "vaccine", ipa: "/vækˈsiːn/", kana: "ヴァクシーン", hint: "弱毒化・無毒化した病原体などを接種して免疫記憶をつくる。" },
+  { id: 38, subject: "生物基礎", category: "免疫", jp: "アレルギー", en: "allergy", ipa: "/ˈælərdʒi/", kana: "アラジー", hint: "特定の抗原に対して免疫が過剰に反応してしまう現象。" },
+  { id: 39, subject: "生物基礎", category: "免疫", jp: "自然免疫", en: "innate immunity", ipa: "/ɪˈneɪt ɪˈmjuːnəti/", kana: "イネイト イミューニティ", hint: "生まれつき備わっている、異物を非特異的に排除するしくみ。" },
+  { id: 40, subject: "生物基礎", category: "免疫", jp: "適応免疫（獲得免疫）", en: "adaptive immunity", ipa: "/əˈdæptɪv ɪˈmjuːnəti/", kana: "アダプティヴ イミューニティ", hint: "抗原の情報を記憶し、特異的に攻撃するしくみ。" },
 
   // --- 【生物基礎】5. 植生と生態系 (10問) ---
-  { id: 41, subject: "生物基礎", category: "植生と生態系", jp: "生態系", en: "ecosystem", hint: "生物群集とそれをとりまく非生物的環境をまとめたシステム。" },
-  { id: 42, subject: "生物基礎", category: "植生と生態系", jp: "生産者", en: "producer", hint: "光合成などにより無機物から有機物をつくり出す生物。" },
-  { id: 43, subject: "生物基礎", category: "植生と生態系", jp: "消費者", en: "consumer", hint: "他の生物を食べて有機物を取り入れる動物などの生物。" },
-  { id: 44, subject: "生物基礎", category: "植生と生態系", jp: "分解者", en: "decomposer", hint: "死がいや排出物を無機物に分解する菌類・細菌類など。" },
-  { id: 45, subject: "生物基礎", category: "植生と生態系", jp: "食物連鎖", en: "food chain", hint: "「食べる・食べられる」というつながり。" },
-  { id: 46, subject: "生物基礎", category: "植生と生態系", jp: "遷移", en: "succession", hint: "時間の経過とともに植生が移り変わっていく現象。" },
-  { id: 47, subject: "生物基礎", category: "植生と生態系", jp: "極相（クライマックス）", en: "climax", hint: "遷移が進行して安定した状態に達した森林などの植生。" },
-  { id: 48, subject: "生物基礎", category: "植生と生態系", jp: "バイオーム（生物群系）", en: "biome", hint: "気温と降水量によって決まる、地球上の大きな生物群集のまとまり。" },
-  { id: 49, subject: "生物基礎", category: "植生と生態系", jp: "生物多様性", en: "biodiversity", hint: "bio（生物）＋ diversity（多様性）。共通テスト英語の頻出テーマ。" },
-  { id: 50, subject: "生物基礎", category: "植生と生態系", jp: "外来種", en: "alien species", hint: "本来の生息地から人間の活動によって持ち込まれた生物種（invasive speciesとも）。" },
+  { id: 41, subject: "生物基礎", category: "植生と生態系", jp: "生態系", en: "ecosystem", ipa: "/ˈiːkoʊsɪstəm/", kana: "イーコウシステム", hint: "生物群集とそれをとりまく非生物的環境をまとめたシステム。" },
+  { id: 42, subject: "生物基礎", category: "植生と生態系", jp: "生産者", en: "producer", ipa: "/prəˈduːsər/", kana: "プロデューサー", hint: "光合成などにより無機物から有機物をつくり出す生物。" },
+  { id: 43, subject: "生物基礎", category: "植生と生態系", jp: "消費者", en: "consumer", ipa: "/kənˈsuːmər/", kana: "コンシューマー", hint: "他の生物を食べて有機物を取り入れる動物などの生物。" },
+  { id: 44, subject: "生物基礎", category: "植生と生態系", jp: "分解者", en: "decomposer", ipa: "/ˌdiːkəmˈpoʊzər/", kana: "ディーコンポウザー", hint: "死がいや排出物を無機物に分解する菌類・細菌類など。" },
+  { id: 45, subject: "生物基礎", category: "植生と生態系", jp: "食物連鎖", en: "food chain", ipa: "/fuːd tʃeɪn/", kana: "フード チェイン", hint: "「食べる・食べられる」というつながり。" },
+  { id: 46, subject: "生物基礎", category: "植生と生態系", jp: "遷移", en: "succession", ipa: "/səkˈseʃn/", kana: "サクセッション", hint: "時間の経過とともに植生が移り変わっていく現象。" },
+  { id: 47, subject: "生物基礎", category: "植生と生態系", jp: "極相（クライマックス）", en: "climax", ipa: "/ˈklaɪmæks/", kana: "クライマックス", hint: "遷移が進行して安定した状態に達した森林などの植生。" },
+  { id: 48, subject: "生物基礎", category: "植生と生態系", jp: "バイオーム（生物群系）", en: "biome", ipa: "/ˈbaɪoʊm/", kana: "バイオウム", hint: "気温と降水量によって決まる、地球上の大きな生物群集のまとまり。" },
+  { id: 49, subject: "生物基礎", category: "植生と生態系", jp: "生物多様性", en: "biodiversity", ipa: "/ˌbaɪoʊdaɪˈvɜːrsəti/", kana: "バイオウダイヴァーシティ", hint: "bio（生物）＋ diversity（多様性）。共通テスト英語の頻出テーマ。" },
+  { id: 50, subject: "生物基礎", category: "植生と生態系", jp: "外来種", en: "alien species", ipa: "/ˈeɪliən ˈspiːʃiːz/", kana: "エイリアン スピーシーズ", hint: "本来の生息地から人間の活動によって持ち込まれた生物種（invasive speciesとも）。" },
 
   // --- 【生物】6. 生命現象と物質（酵素・代謝） (10問) ---
-  { id: 51, subject: "生物", category: "生命現象と物質", jp: "酵素", en: "enzyme", hint: "生体内の化学反応を進める触媒タンパク質。" },
-  { id: 52, subject: "生物", category: "生命現象と物質", jp: "基質", en: "substrate", hint: "酵素が働きかける相手の物質。" },
-  { id: 53, subject: "生物", category: "生命現象と物質", jp: "活性部位", en: "active site", hint: "酵素の立体構造の中で、基質と結合する特定のくぼみ。" },
-  { id: 54, subject: "生物", category: "生命現象と物質", jp: "変性", en: "denaturation", hint: "熱や極端なpHによってタンパク質の立体構造が壊れること。" },
-  { id: 55, subject: "生物", category: "生命現象と物質", jp: "解糖系", en: "glycolysis", hint: "細胞質基質でグルコースをピルビン酸に分解する過程。" },
-  { id: 56, subject: "生物", category: "生命現象と物質", jp: "クエン酸回路", en: "citric acid cycle", hint: "ミトコンドリアのマトリックスで行われる代謝経路。" },
-  { id: 57, subject: "生物", category: "生命現象と物質", jp: "電子伝達系", en: "electron transport chain", hint: "ミトコンドリア内膜で大量のATPを合成するしくみ。" },
-  { id: 58, subject: "生物", category: "生命現象と物質", jp: "発酵", en: "fermentation", hint: "酸素を使わずに有機物を分解してATPを得る反応（アルコール発酵など）。" },
-  { id: 59, subject: "生物", category: "生命現象と物質", jp: "カルビン・ベンソン回路", en: "Calvin cycle", hint: "葉緑体のストロマで二酸化炭素から有機物を合成する回路。" },
-  { id: 60, subject: "生物", category: "生命現象と物質", jp: "窒素固定", en: "nitrogen fixation", hint: "根粒菌などが空気中の窒素分子をアンモニウムイオンに変える働き。" },
+  { id: 51, subject: "生物", category: "生命現象と物質", jp: "酵素", en: "enzyme", ipa: "/ˈenzaɪm/", kana: "エンザイム", hint: "生体内の化学反応を進める触媒タンパク質。" },
+  { id: 52, subject: "生物", category: "生命現象と物質", jp: "基質", en: "substrate", ipa: "/ˈsʌbstreɪt/", kana: "サブストレイト", hint: "酵素が働きかける相手の物質。" },
+  { id: 53, subject: "生物", category: "生命現象と物質", jp: "活性部位", en: "active site", ipa: "/ˈæktɪv saɪt/", kana: "アクティヴ サイト", hint: "酵素の立体構造の中で、基質と結合する特定のくぼみ。" },
+  { id: 54, subject: "生物", category: "生命現象と物質", jp: "変性", en: "denaturation", ipa: "/diːˌneɪtʃəˈreɪʃn/", kana: "ディーネイチャレイション", hint: "熱や極端なpHによってタンパク質の立体構造が壊れること。" },
+  { id: 55, subject: "生物", category: "生命現象と物質", jp: "解糖系", en: "glycolysis", ipa: "/ɡlaɪˈkɑːləsɪs/", kana: "グライコリシス", hint: "細胞質基質でグルコースをピルビン酸に分解する過程。" },
+  { id: 56, subject: "生物", category: "生命現象と物質", jp: "クエン酸回路", en: "citric acid cycle", ipa: "/ˈsɪtrɪk ˈæsɪd ˈsaɪkl/", kana: "シトリック アシッド サイクル", hint: "ミトコンドリアのマトリックスで行われる代謝経路。" },
+  { id: 57, subject: "生物", category: "生命現象と物質", jp: "電子伝達系", en: "electron transport chain", ipa: "/ɪˈlektrɑːn ˈtrænspɔːrt tʃeɪn/", kana: "イレクトロン トランスポート チェイン", hint: "ミトコンドリア内膜で大量のATPを合成するしくみ。" },
+  { id: 58, subject: "生物", category: "生命現象と物質", jp: "発酵", en: "fermentation", ipa: "/ˌfɜːrmenˈteɪʃn/", kana: "ファーメンテイション", hint: "酸素を使わずに有機物を分解してATPを得る反応（アルコール発酵など）。" },
+  { id: 59, subject: "生物", category: "生命現象と物質", jp: "カルビン・ベンソン回路", en: "Calvin cycle", ipa: "/ˈkælvɪn ˈsaɪkl/", kana: "カルヴィン サイクル", hint: "葉緑体のストロマで二酸化炭素から有機物を合成する回路。" },
+  { id: 60, subject: "生物", category: "生命現象と物質", jp: "窒素固定", en: "nitrogen fixation", ipa: "/ˈnaɪtrədʒən fɪkˈseɪʃn/", kana: "ナイトロジェン フィクセイション", hint: "根粒菌などが空気中の窒素分子をアンモニウムイオンに変える働き。" },
 
   // --- 【生物】7. 遺伝情報の発現とバイオテクノロジー (10問) ---
-  { id: 61, subject: "生物", category: "遺伝情報とバイオ技術", jp: "コドン", en: "codon", hint: "mRNA上の3つの塩基配列（遺伝暗号）の単位。" },
-  { id: 62, subject: "生物", category: "遺伝情報とバイオ技術", jp: "突然変異", en: "mutation", hint: "DNAの塩基配列や染色体に変化が生じること。" },
-  { id: 63, subject: "生物", category: "遺伝情報とバイオ技術", jp: "オペロン", en: "operon", hint: "原核生物にみられる、プロモーター・オペレーター・構造遺伝子のまとまり。" },
-  { id: 64, subject: "生物", category: "遺伝情報とバイオ技術", jp: "スプライシング", en: "splicing", hint: "RNA前駆体からイントロンを取り除き、エキソンをつなぎ合わせる過程。" },
-  { id: 65, subject: "生物", category: "遺伝情報とバイオ技術", jp: "転写因子", en: "transcription factor", hint: "DNAの特定の配列に結合し、転写の開始を調節するタンパク質。" },
-  { id: 66, subject: "生物", category: "遺伝情報とバイオ技術", jp: "制限酵素", en: "restriction enzyme", hint: "特定の塩基配列を認識してDNAを切断する「遺伝子のハサミ」。" },
-  { id: 67, subject: "生物", category: "遺伝情報とバイオ技術", jp: "プラスミド", en: "plasmid", hint: "大腸菌などの細胞内にある小さな環状DNA。ベクター（運び屋）として使われる。" },
-  { id: 68, subject: "生物", category: "遺伝情報とバイオ技術", jp: "電気泳動", en: "electrophoresis", hint: "DNA断片などを大きさごとに分離する実験手法。" },
-  { id: 69, subject: "生物", category: "遺伝情報とバイオ技術", jp: "幹細胞", en: "stem cell", hint: "自己複製能とさまざまな細胞に分化する能力をもつ細胞（iPS細胞など）。" },
-  { id: 70, subject: "生物", category: "遺伝情報とバイオ技術", jp: "遺伝子発現", en: "gene expression", hint: "遺伝子の情報をもとにタンパク質などが合成され、形質が現れること。" },
+  { id: 61, subject: "生物", category: "遺伝情報とバイオ技術", jp: "コドン", en: "codon", ipa: "/ˈkoʊdɑːn/", kana: "コウドン", hint: "mRNA上の3つの塩基配列（遺伝暗号）の単位。" },
+  { id: 62, subject: "生物", category: "遺伝情報とバイオ技術", jp: "突然変異", en: "mutation", ipa: "/mjuːˈteɪʃn/", kana: "ミューテイション", hint: "DNAの塩基配列や染色体に変化が生じること。" },
+  { id: 63, subject: "生物", category: "遺伝情報とバイオ技術", jp: "オペロン", en: "operon", ipa: "/ˈɑːpərɑːn/", kana: "オペロン", hint: "原核生物にみられる、プロモーター・オペレーター・構造遺伝子のまとまり。" },
+  { id: 64, subject: "生物", category: "遺伝情報とバイオ技術", jp: "スプライシング", en: "splicing", ipa: "/ˈsplaɪsɪŋ/", kana: "スプライシング", hint: "RNA前駆体からイントロンを取り除き、エキソンをつなぎ合わせる過程。" },
+  { id: 65, subject: "生物", category: "遺伝情報とバイオ技術", jp: "転写因子", en: "transcription factor", ipa: "/trænˈskrɪpʃn ˈfæktər/", kana: "トランスクリプション ファクター", hint: "DNAの特定の配列に結合し、転写の開始を調節するタンパク質。" },
+  { id: 66, subject: "生物", category: "遺伝情報とバイオ技術", jp: "制限酵素", en: "restriction enzyme", ipa: "/rɪˈstrɪkʃn ˈenzaɪm/", kana: "リストリクション エンザイム", hint: "特定の塩基配列を認識してDNAを切断する「遺伝子のハサミ」。" },
+  { id: 67, subject: "生物", category: "遺伝情報とバイオ技術", jp: "プラスミド", en: "plasmid", ipa: "/ˈplæzmɪd/", kana: "プラズミド", hint: "大腸菌などの細胞内にある小さな環状DNA。ベクター（運び屋）として使われる。" },
+  { id: 68, subject: "生物", category: "遺伝情報とバイオ技術", jp: "電気泳動", en: "electrophoresis", ipa: "/ɪˌlektroʊfəˈriːsɪs/", kana: "イレクトロウフォリーシス", hint: "DNA断片などを大きさごとに分離する実験手法。" },
+  { id: 69, subject: "生物", category: "遺伝情報とバイオ技術", jp: "幹細胞", en: "stem cell", ipa: "/stem sel/", kana: "ステム セル", hint: "自己複製能とさまざまな細胞に分化する能力をもつ細胞（iPS細胞など）。" },
+  { id: 70, subject: "生物", category: "遺伝情報とバイオ技術", jp: "遺伝子発現", en: "gene expression", ipa: "/dʒiːn ɪkˈspreʃn/", kana: "ジーン イクスプレッション", hint: "遺伝子の情報をもとにタンパク質などが合成され、形質が現れること。" },
 
   // --- 【生物】8. 生殖と発生 (10問) ---
-  { id: 71, subject: "生物", category: "生殖と発生", jp: "減数分裂", en: "meiosis", hint: "生殖細胞をつくるときに染色体数が半減する細胞分裂。" },
-  { id: 72, subject: "生物", category: "生殖と発生", jp: "受精", en: "fertilization", hint: "卵と精子が合体して受精卵になること。" },
-  { id: 73, subject: "生物", category: "生殖と発生", jp: "配偶子", en: "gamete", hint: "卵や精子など、有性生殖で合体する生殖細胞。" },
-  { id: 74, subject: "生物", category: "生殖と発生", jp: "卵割", en: "cleavage", hint: "受精卵の初期に起こる、成長を伴わない速い体細胞分裂。" },
-  { id: 75, subject: "生物", category: "生殖と発生", jp: "胚", en: "embryo", hint: "受精卵が分裂を始めてから、自分で餌をとれるようになるまでの個体。" },
-  { id: 76, subject: "生物", category: "生殖と発生", jp: "誘導", en: "induction", hint: "ある胚の領域（形成体など）が隣の領域に働きかけて分化を促す現象。" },
-  { id: 77, subject: "生物", category: "生殖と発生", jp: "分化", en: "differentiation", hint: "未熟な細胞が特定の形や働きをもつ細胞に変化していくこと。" },
-  { id: 78, subject: "生物", category: "生殖と発生", jp: "アポトーシス", en: "apoptosis", hint: "オタマジャクシの尾の消失や指の形成などでみられるプログラムされた細胞死。" },
-  { id: 79, subject: "生物", category: "生殖と発生", jp: "重複受精", en: "double fertilization", hint: "被子植物に特有の、2個の精細胞がそれぞれ卵細胞・中央細胞と受精する現象。" },
-  { id: 80, subject: "生物", category: "生殖と発生", jp: "胚乳", en: "endosperm", hint: "重複受精によって生じる、種子の発芽のための栄養貯蔵組織（3n）。" },
+  { id: 71, subject: "生物", category: "生殖と発生", jp: "減数分裂", en: "meiosis", ipa: "/maɪˈoʊsɪs/", kana: "マイオウシス", hint: "生殖細胞をつくるときに染色体数が半減する細胞分裂。" },
+  { id: 72, subject: "生物", category: "生殖と発生", jp: "受精", en: "fertilization", ipa: "/ˌfɜːrtələˈzeɪʃn/", kana: "ファーティライゼイション", hint: "卵と精子が合体して受精卵になること。" },
+  { id: 73, subject: "生物", category: "生殖と発生", jp: "配偶子", en: "gamete", ipa: "/ˈɡæmiːt/", kana: "ガミート", hint: "卵や精子など、有性生殖で合体する生殖細胞。" },
+  { id: 74, subject: "生物", category: "生殖と発生", jp: "卵割", en: "cleavage", ipa: "/ˈkliːvɪdʒ/", kana: "クリーヴィッジ", hint: "受精卵の初期に起こる、成長を伴わない速い体細胞分裂。" },
+  { id: 75, subject: "生物", category: "生殖と発生", jp: "胚", en: "embryo", ipa: "/ˈembrioʊ/", kana: "エンブリオウ", hint: "受精卵が分裂を始めてから、自分で餌をとれるようになるまでの個体。" },
+  { id: 76, subject: "生物", category: "生殖と発生", jp: "誘導", en: "induction", ipa: "/ɪnˈdʌkʃn/", kana: "インダクション", hint: "ある胚の領域（形成体など）が隣の領域に働きかけて分化を促す現象。" },
+  { id: 77, subject: "生物", category: "生殖と発生", jp: "分化", en: "differentiation", ipa: "/ˌdɪfəˌrenʃiˈeɪʃn/", kana: "ディファレンシエイション", hint: "未熟な細胞が特定の形や働きをもつ細胞に変化していくこと。" },
+  { id: 78, subject: "生物", category: "生殖と発生", jp: "アポトーシス", en: "apoptosis", ipa: "/ˌæpəpˈtoʊsɪs/", kana: "アポプトウシス", hint: "オタマジャクシの尾の消失や指の形成などでみられるプログラムされた細胞死。" },
+  { id: 79, subject: "生物", category: "生殖と発生", jp: "重複受精", en: "double fertilization", ipa: "/ˈdʌbl ˌfɜːrtələˈzeɪʃn/", kana: "ダブル ファーティライゼイション", hint: "被子植物に特有の、2個の精細胞がそれぞれ卵細胞・中央細胞と受精する現象。" },
+  { id: 80, subject: "生物", category: "生殖と発生", jp: "胚乳", en: "endosperm", ipa: "/ˈendoʊspɜːrm/", kana: "エンドウスパーム", hint: "重複受精によって生じる、種子の発芽のための栄養貯蔵組織（3n）。" },
 
   // --- 【生物】9. 生物の環境応答（神経・植物ホルモン） (10問) ---
-  { id: 81, subject: "生物", category: "生物の環境応答", jp: "ニューロン（神経細胞）", en: "neuron", hint: "神経系を構成する基本単位の細胞。" },
-  { id: 82, subject: "生物", category: "生物の環境応答", jp: "活動電位", en: "action potential", hint: "閾値以上の刺激を受けたときに発生する膜電位の急激な変化（興奮）。" },
-  { id: 83, subject: "生物", category: "生物の環境応答", jp: "シナプス", en: "synapse", hint: "ニューロンどうし、またはニューロンと効果器の間の接続部。" },
-  { id: 84, subject: "生物", category: "生物の環境応答", jp: "神経伝達物質", en: "neurotransmitter", hint: "シナプス小胞から放出され、次の細胞に情報を伝える物質。" },
-  { id: 85, subject: "生物", category: "生物の環境応答", jp: "受容器", en: "receptor", hint: "光・音・化学物質などの刺激を受け取る感覚器官や細胞（受容体も同語）。" },
-  { id: 86, subject: "生物", category: "生物の環境応答", jp: "網膜", en: "retina", hint: "眼球の奥にあり、視細胞（錐体細胞・桿体細胞）が並ぶ膜。" },
-  { id: 87, subject: "生物", category: "生物の環境応答", jp: "オーキシン", en: "auxin", hint: "細胞の伸長成長を促進し、屈性に関わる代表的な植物ホルモン。" },
-  { id: 88, subject: "生物", category: "生物の環境応答", jp: "ジベレリン", en: "gibberellin", hint: "種子の発芽促進や茎の伸長、果実の無種子化に関わる植物ホルモン。" },
-  { id: 89, subject: "生物", category: "生物の環境応答", jp: "屈性", en: "tropism", hint: "光や重力など、刺激の方向に対して植物が一定方向に曲がる性質。" },
-  { id: 90, subject: "生物", category: "生物の環境応答", jp: "概日リズム", en: "circadian rhythm", hint: "約24時間周期で変動する体内時計のリズム。" },
+  { id: 81, subject: "生物", category: "生物の環境応答", jp: "ニューロン（神経細胞）", en: "neuron", ipa: "/ˈnʊrɑːn/", kana: "ニューロン", hint: "神経系を構成する基本単位の細胞。" },
+  { id: 82, subject: "生物", category: "生物の環境応答", jp: "活動電位", en: "action potential", ipa: "/ˈækʃn pəˈtenʃl/", kana: "アクション ポテンシャル", hint: "閾値以上の刺激を受けたときに発生する膜電位の急激な変化（興奮）。" },
+  { id: 83, subject: "生物", category: "生物の環境応答", jp: "シナプス", en: "synapse", ipa: "/ˈsɪnæps/", kana: "シナプス", hint: "ニューロンどうし、またはニューロンと効果器の間の接続部。" },
+  { id: 84, subject: "生物", category: "生物の環境応答", jp: "神経伝達物質", en: "neurotransmitter", ipa: "/ˌnʊroʊˈtrænzmɪtər/", kana: "ニューロウトランスミッター", hint: "シナプス小胞から放出され、次の細胞に情報を伝える物質。" },
+  { id: 85, subject: "生物", category: "生物の環境応答", jp: "受容器", en: "receptor", ipa: "/rɪˈseptər/", kana: "リセプター", hint: "光・音・化学物質などの刺激を受け取る感覚器官や細胞（受容体も同語）。" },
+  { id: 86, subject: "生物", category: "生物の環境応答", jp: "網膜", en: "retina", ipa: "/ˈretɪnə/", kana: "レティナ", hint: "眼球の奥にあり、視細胞（錐体細胞・桿体細胞）が並ぶ膜。" },
+  { id: 87, subject: "生物", category: "生物の環境応答", jp: "オーキシン", en: "auxin", ipa: "/ˈɔːksɪn/", kana: "オークシン", hint: "細胞の伸長成長を促進し、屈性に関わる代表的な植物ホルモン。" },
+  { id: 88, subject: "生物", category: "生物の環境応答", jp: "ジベレリン", en: "gibberellin", ipa: "/ˌdʒɪbəˈrelɪn/", kana: "ジベレリン", hint: "種子の発芽促進や茎の伸長、果実の無種子化に関わる植物ホルモン。" },
+  { id: 89, subject: "生物", category: "生物の環境応答", jp: "屈性", en: "tropism", ipa: "/ˈtroʊpɪzəm/", kana: "トロウピズム", hint: "光や重力など、刺激の方向に対して植物が一定方向に曲がる性質。" },
+  { id: 90, subject: "生物", category: "生物の環境応答", jp: "概日リズム", en: "circadian rhythm", ipa: "/sɜːrˈkeɪdiən ˈrɪðəm/", kana: "サーケイディアン リズム", hint: "約24時間周期で変動する体内時計のリズム。" },
 
   // --- 【生物】10. 生態と環境・進化と系統 (10問) ---
-  { id: 91, subject: "生物", category: "進化と系統・個体群", jp: "個体群", en: "population", hint: "一定の地域に生息する同種個体の集まり。英語長文では「人口」の意味でも頻出。" },
-  { id: 92, subject: "生物", category: "進化と系統・個体群", jp: "環境収容力", en: "carrying capacity", hint: "ある環境が維持できる個体数の上限値（Kで表される）。" },
-  { id: 93, subject: "生物", category: "進化と系統・個体群", jp: "共生", en: "symbiosis", hint: "異なる種の生物が密接な関係をもって生活すること（相利共生など）。" },
-  { id: 94, subject: "生物", category: "進化と系統・個体群", jp: "自然選択", en: "natural selection", hint: "ダーウィンが提唱した、環境に適応した個体がより多くの子孫を残す進化のしくみ。" },
-  { id: 95, subject: "生物", category: "進化と系統・個体群", jp: "遺伝的浮動", en: "genetic drift", hint: "偶然によって集団内の遺伝子頻度が変化する現象（特に小集団で顕著）。" },
-  { id: 96, subject: "生物", category: "進化と系統・個体群", jp: "種分化", en: "speciation", hint: "1つの種から生殖的隔離などによって新しい種が生じること。" },
-  { id: 97, subject: "生物", category: "進化と系統・個体群", jp: "相同器官", en: "homologous organ", hint: "ヒトの腕とクジラのひれのように、共通の祖先に由来する器官。" },
-  { id: 98, subject: "生物", category: "進化と系統・個体群", jp: "系統樹", en: "phylogenetic tree", hint: "生物の進化の道筋や類縁関係を枝分かれの図で表したもの。" },
-  { id: 99, subject: "生物", category: "進化と系統・個体群", jp: "分子時計", en: "molecular clock", hint: "DNAやタンパク質のアミノ酸配列の違いから分岐年代を推定する考え方。" },
-  { id: 100, subject: "生物", category: "進化と系統・個体群", jp: "絶滅", en: "extinction", hint: "ある生物種が地球上から完全にいなくなること。" }
+  { id: 91, subject: "生物", category: "進化と系統・個体群", jp: "個体群", en: "population", ipa: "/ˌpɑːpjuˈleɪʃn/", kana: "ポピュレイション", hint: "一定の地域に生息する同種個体の集まり。英語長文では「人口」の意味でも頻出。" },
+  { id: 92, subject: "生物", category: "進化と系統・個体群", jp: "環境収容力", en: "carrying capacity", ipa: "/ˈkæriɪŋ kəˈpæsəti/", kana: "キャリイング キャパシティ", hint: "ある環境が維持できる個体数の上限値（Kで表される）。" },
+  { id: 93, subject: "生物", category: "進化と系統・個体群", jp: "共生", en: "symbiosis", ipa: "/ˌsɪmbaɪˈoʊsɪs/", kana: "シンバイオウシス", hint: "異なる種の生物が密接な関係をもって生活すること（相利共生など）。" },
+  { id: 94, subject: "生物", category: "進化と系統・個体群", jp: "自然選択", en: "natural selection", ipa: "/ˈnætʃrəl sɪˈlekʃn/", kana: "ナチュラル セレクション", hint: "ダーウィンが提唱した、環境に適応した個体がより多くの子孫を残す進化のしくみ。" },
+  { id: 95, subject: "生物", category: "進化と系統・個体群", jp: "遺伝的浮動", en: "genetic drift", ipa: "/dʒəˈnetɪk drɪft/", kana: "ジェネティック ドリフト", hint: "偶然によって集団内の遺伝子頻度が変化する現象（特に小集団で顕著）。" },
+  { id: 96, subject: "生物", category: "進化と系統・個体群", jp: "種分化", en: "speciation", ipa: "/ˌspiːʃiˈeɪʃn/", kana: "スピーシエイション", hint: "1つの種から生殖的隔離などによって新しい種が生じること。" },
+  { id: 97, subject: "生物", category: "進化と系統・個体群", jp: "相同器官", en: "homologous organ", ipa: "/həˈmɑːləɡəs ˈɔːrɡən/", kana: "ホモロガス オーガン", hint: "ヒトの腕とクジラのひれのように、共通の祖先に由来する器官。" },
+  { id: 98, subject: "生物", category: "進化と系統・個体群", jp: "系統樹", en: "phylogenetic tree", ipa: "/ˌfaɪloʊdʒəˈnetɪk triː/", kana: "ファイロウジェネティック ツリー", hint: "生物の進化の道筋や類縁関係を枝分かれの図で表したもの。" },
+  { id: 99, subject: "生物", category: "進化と系統・個体群", jp: "分子時計", en: "molecular clock", ipa: "/məˈlekjələr klɑːk/", kana: "モレキュラー クロック", hint: "DNAやタンパク質のアミノ酸配列の違いから分岐年代を推定する考え方。" },
+  { id: 100, subject: "生物", category: "進化と系統・個体群", jp: "絶滅", en: "extinction", ipa: "/ɪkˈstɪŋkʃn/", kana: "イクスティンクション", hint: "ある生物種が地球上から完全にいなくなること。" }
 ];
 
 /**
@@ -783,9 +826,16 @@ function checkAnswer(selectedIndex) {
     badge.className = "result-badge ng";
   }
 
+  // 発音記号とカタカナ表記を表示
+  document.getElementById("pronunciation-box").innerHTML = `
+    <span class="en-word-big">${q.en}</span>
+    <span class="ipa-text">${q.ipa}</span>
+    <span class="katakana-text">カタカナ：${q.kana}</span>
+  `;
+
   // 解説表示
   document.getElementById("explanation-text").innerHTML =
-    `<strong>${q.jp} ＝ ${q.en}</strong><br>${q.hint}`;
+    `<strong>【${q.jp}】</strong> ${q.hint}`;
 
   const nextBtn = document.getElementById("next-btn");
   nextBtn.textContent = (currentIndex === currentQuestions.length - 1)
@@ -834,12 +884,16 @@ function showResultScreen() {
       item.className = "wrong-item";
 
       const textDiv = document.createElement("div");
-      textDiv.innerHTML = `<strong>${w.jp}</strong> ： <span style="color:var(--primary); font-weight:bold;">${w.en}</span>`;
+      textDiv.innerHTML = `
+        <div><strong>${w.jp}</strong> ： <span style="color:var(--primary); font-weight:bold;">${w.en}</span></div>
+        <div class="wrong-item-pron">${w.ipa} ／ カタカナ：${w.kana}</div>
+      `;
 
       const audioBtn = document.createElement("button");
       audioBtn.className = "audio-btn";
       audioBtn.style.padding = "4px 10px";
       audioBtn.style.fontSize = "0.8rem";
+      audioBtn.style.flexShrink = "0";
       audioBtn.textContent = "🔊 聞く";
       audioBtn.onclick = () => speakText(w.en);
 
