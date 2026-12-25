@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>生物基礎・生物 英単語マスター</title>
-<script src="https://jsdelivr.net"></script>
+<title>共通テスト対策：生物基礎・生物 英単語マスター</title>
 <style>
   :root {
     --primary: #2563eb; --primary-dark: #1d4ed8; --sub: #0d9488;
@@ -12,21 +11,21 @@
     --ok: #16a34a; --ok-bg: #dcfce7; --ng: #dc2626; --ng-bg: #fee2e2; --border: #cbd5e1;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: sans-serif; background: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
+  body { font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; background: var(--bg); color: var(--text); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
   #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
   .box { background: var(--card); width: 100%; max-width: 800px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); padding: 32px; }
   .box.pulse { animation: pulse 0.5s ease; }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,0.7); } 100% { box-shadow: 0 0 0 24px rgba(22,163,74,0); } }
-  h1 { font-size: 1.6rem; color: var(--primary); text-align: center; margin-bottom: 6px; }
+  h1 { font-size: 1.65rem; color: var(--primary); text-align: center; margin-bottom: 6px; }
   .subtitle { text-align: center; color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; }
-  .status { text-align: center; font-size: 0.85rem; padding: 8px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 18px; }
+  .status { text-align: center; font-size: 0.85rem; padding: 8px 12px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; margin-bottom: 18px; }
   .status.ok { background: #f0fdf4; color: #15803d; border-color: #bbf7d0; }
   .status.err { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
   .screen { display: none; }
   .screen.active { display: block; }
   .sec-title { font-weight: bold; margin: 18px 0 8px; padding-left: 10px; border-left: 4px solid var(--primary); }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
-  .btn { background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 12px 16px; font-size: 0.95rem; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn { background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 12px 16px; font-size: 0.95rem; font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: 0.15s; }
   .btn:hover:not(:disabled) { background: var(--primary-dark); }
   .btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .btn-sub { background: var(--sub); }
@@ -43,11 +42,12 @@
   .c-btn:hover:not(:disabled) { border-color: var(--primary); background: #f8fafc; }
   .c-btn.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
   .c-btn.ng { background: var(--ng-bg); border-color: var(--ng); color: var(--ng); }
-  .k-hint { width: 24px; height: 24px; background: #e2e8f0; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; }
+  .k-hint { width: 24px; height: 24px; background: #e2e8f0; border-radius: 5px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; flex-shrink: 0; }
   .fb { display: none; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
   .fb.show { display: block; }
   .fb-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
   .pron-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .en-big { color: var(--primary); font-size: 1.15rem; font-weight: bold; }
   .ipa { background: #f1f5f9; padding: 2px 8px; border-radius: 5px; color: #475569; }
   .kana { background: #ccfbf1; color: #0f766e; font-weight: bold; padding: 2px 8px; border-radius: 5px; }
   .wrong-list { max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; background: #f8fafc; margin-top: 8px; }
@@ -61,6 +61,7 @@
 <body>
 <canvas id="confetti"></canvas>
 <div class="box" id="app">
+  <!-- トップ画面 -->
   <div id="sc-home" class="screen active">
     <h1>🧬 生物基礎・生物 英単語マスター</h1>
     <p class="subtitle">共通テスト対策 重要英単語クイズ（発音記号・カタカナ・音声付き）</p>
@@ -75,6 +76,7 @@
     </div>
   </div>
 
+  <!-- クイズ画面 -->
   <div id="sc-quiz" class="screen">
     <div class="q-head">
       <span class="tag" id="q-tag"></span>
@@ -98,6 +100,7 @@
     <p style="text-align:center;font-size:0.8rem;color:var(--muted);">[1]〜[4]で選択 ／ [R]で音声 ／ [Enter]で次へ</p>
   </div>
 
+  <!-- 結果画面 -->
   <div id="sc-res" class="screen">
     <div style="text-align:center;">
       <h2>🎉 セット終了！</h2>
@@ -125,20 +128,43 @@
 </div>
 
 <script>
-const SB_URL = "https://supabase.co";
+const CDN_URL = "https://" + "cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+const SB_URL = "https://" + "bzxiimolppadjrkfqgen.supabase.co";
 const SB_KEY = "sb_publishable_XykPFx9E3uRWAxkgaNn-tg_Sd1Mo-Yi";
-const sb = window.supabase.createClient(SB_URL, SB_KEY);
 
-let DB = [], qs = [], initQs = [], wrongs = [], choices = [];
-let idx = 0, score = 0, answered = false, curSub = "ALL", curCat = "ALL";
+let sb = null;
+let DB = [];
+let qs = [];
+let initQs = [];
+let wrongs = [];
+let choices = [];
+let idx = 0;
+let score = 0;
+let answered = false;
+let curSub = "ALL";
+let curCat = "ALL";
+
+function loadSdkAndInit() {
+  const s = document.createElement("script");
+  s.src = CDN_URL;
+  s.onload = () => {
+    sb = window.supabase.createClient(SB_URL, SB_KEY);
+    init();
+  };
+  s.onerror = () => {
+    const st = document.getElementById("db-status");
+    st.className = "status err";
+    st.textContent = "❌ Supabaseライブラリの読み込みに失敗しました。ネット接続を確認してください。";
+  };
+  document.head.appendChild(s);
+}
 
 async function init() {
   const st = document.getElementById("db-status");
   try {
-    if (!window.supabase) throw new Error("Supabaseライブラリが読み込めませんでした");
     const { data, error } = await sb.from("biology_words").select("*").order("id", { ascending: true });
     if (error) throw error;
-    if (!data || !data.length) {
+    if (!data || data.length === 0) {
       st.className = "status err";
       st.textContent = "⚠️ Supabaseの biology_words テーブルにデータがありません。";
       return;
@@ -155,14 +181,3 @@ async function init() {
 }
 
 function buildMenu() {
-  const addBtn = (el, label, sub, cat, count, cls) => {
-    if (!count) return;
-    const b = document.createElement("button");
-    b.className = cls;
-    b.innerHTML = label + ' <span class="badge">' + count + '問</span>';
-    b.onclick = () => launch(sub, cat);
-    el.appendChild(b);
-  };
-  const mAll = document.getElementById("m-all");
-  addBtn(mAll, "全問ランダム", "ALL", "ALL", DB.length, "btn");
-  addBtn(mAll, "生物基礎 すべて", "生物基礎", "ALL", DB.filter(w => w.subject === "生物基礎").length, "btn btn-sub");
